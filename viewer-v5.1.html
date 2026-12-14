@@ -1,1 +1,211 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chibi Fighter V5.1</title><script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script><style>body{margin:0;text-align:center;font:16px system-ui;background:#f1eff8;color:#25213b}model-viewer{width:100%;height:65vh;background:radial-gradient(white,#ded9ef)}button{padding:12px;margin:4px;border:0;border-radius:10px;background:#342b59;color:white;font:inherit}a{color:#342b59}</style><h1>Chibi Fighter V5.1</h1><model-viewer id="m" src="./assets/fighter-v5.1.glb" camera-controls shadow-intensity="1" camera-orbit="0deg 80deg 2.5m" autoplay animation-name="Idle"></model-viewer><div id="buttons"></div><button id="spin">Auto rotation</button><p><a href="./assets/fighter-v5.1.glb" download>Download GLB</a> · <a href="./">Play game</a> · <a href="viewer-v5.html">Original V5 model</a></p><script>const m=document.querySelector('#m');for(const name of ['Idle','Walk','Run','Jump','Punch','Kick','Happy','Jab','Cross','Guard','Roundhouse','Smile']){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{m.animationName=name;m.currentTime=0;m.play()};document.querySelector('#buttons').append(b)}document.querySelector('#spin').onclick=()=>m.autoRotate=!m.autoRotate;</script></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Chibi Arena · 360° Fighter Viewer</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#21172f;color:#f9ecff;font:16px system-ui,sans-serif}
+    main{max-width:860px;margin:auto;padding:16px}
+    h1{margin:0 0 12px;font-size:clamp(1.5rem,5vw,2rem)}
+    a{color:#ffd0e6}
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .row + .row{margin-top:8px}
+    label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    button,select{min-height:44px;border-radius:10px;padding:7px 10px;border:1px solid #8b6aa6;background:#362549;color:inherit;font:inherit}
+    button:not([disabled]),select:not([disabled]){cursor:pointer}
+    button[aria-pressed="true"]{background:#8a4e91}
+    :disabled{opacity:.55}
+    :focus-visible{outline:2px solid #ffc9e4;outline-offset:2px}
+    #stage{margin-top:12px;min-height:218px;height:min(53svh,480px);overflow:hidden;border-radius:14px;background:radial-gradient(#fff7fa,#ccb9e6)}
+    model-viewer{width:100%;height:100%;touch-action:pan-y}
+    #status{min-height:1.4em;margin:8px 0;color:#f5d6e9}
+    #timeline-label{margin:12px 0 4px;display:flex;gap:10px;align-items:center}
+    #time{min-width:8ch;font-variant-numeric:tabular-nums}
+    input[type="range"]{width:100%;height:36px;accent-color:#ef9cc7;margin:0}
+    footer{margin-top:12px;color:#e3cbeb}
+  </style>
+</head>
+<body>
+<main>
+  <h1>360° Fighter Viewer</h1>
+  <div class="row">
+    <label for="fighter">Fighter
+      <select id="fighter">
+        <option value="original">Original</option>
+        <option value="mint">Mint</option>
+      </select>
+    </label>
+    <a id="download" href="./assets/fighter-v5.1.glb" download>Download Original GLB</a>
+  </div>
+  <div id="stage"></div>
+  <p id="status" role="status">Loading 3D viewer…</p>
+  <div class="row" aria-label="Camera controls">
+    <button type="button" data-angle="0" disabled>Front</button>
+    <button type="button" data-angle="90" disabled>Side</button>
+    <button type="button" data-angle="180" disabled>Back</button>
+    <button type="button" id="spin" aria-pressed="false" disabled>Auto-rotate</button>
+  </div>
+  <div class="row">
+    <label for="clip">Animation <select id="clip" disabled></select></label>
+    <label for="speed">Speed
+      <select id="speed" disabled>
+        <option value="1">1×</option>
+        <option value="0.5">½×</option>
+        <option value="0.25">¼×</option>
+      </select>
+    </label>
+    <button type="button" id="play" disabled>Pause</button>
+  </div>
+  <label id="timeline-label" for="timeline">Timeline <output id="time" for="timeline">0.00 s</output></label>
+  <input id="timeline" type="range" min="0" max="1" step="any" value="0" disabled>
+  <footer>Drag to orbit. Pinch or scroll to zoom. <a href="./">Play Chibi Arena</a></footer>
+  <noscript>Enable JavaScript to inspect the models.</noscript>
+</main>
+<script type="module">
+const fighters = {
+  original: {name:'Original', src:'./assets/fighter-v5.1.glb'},
+  mint: {name:'Mint', src:'./assets/mint_cartoon_fighter.glb'}
+};
+const $ = id => document.getElementById(id);
+const fighter = $('fighter'), clip = $('clip'), speed = $('speed'), play = $('play');
+const spin = $('spin'), timeline = $('timeline'), status = $('status'), time = $('time');
+const angles = [...document.querySelectorAll('[data-angle]')];
+const cameraControls = [...angles, spin];
+const playbackControls = [clip, speed, play, timeline];
+let active, loaded = false, cameraRevision = 0;
+
+function saveSelection() {
+  const url = new URL(location.href);
+  url.searchParams.set('fighter', fighter.value);
+  if (clip.value) url.searchParams.set('clip', clip.value);
+  else url.searchParams.delete('clip');
+  history.replaceState(null, '', url);
+}
+
+function refreshPlayback() {
+  if (!loaded || !active) return;
+  const duration = active.duration || 0;
+  const current = Math.max(0, Math.min(duration, active.currentTime || 0));
+  timeline.max = duration || 1;
+  timeline.value = current;
+  time.textContent = current.toFixed(2) + ' / ' + duration.toFixed(2) + ' s';
+  play.textContent = active.paused ? 'Play' : 'Pause';
+}
+
+function selectClip() {
+  if (!loaded || !clip.value) return;
+  active.animationName = clip.value;
+  active.currentTime = 0;
+  active.timeScale = Number(speed.value);
+  active.play();
+  saveSelection();
+  refreshPlayback();
+}
+
+function openFighter(preferredClip) {
+  const chosen = fighters[fighter.value];
+  loaded = false;
+  cameraRevision++;
+  if (active) active.pause();
+  clip.replaceChildren();
+  [...cameraControls, ...playbackControls].forEach(el => el.disabled = true);
+  spin.setAttribute('aria-pressed', 'false');
+  timeline.value = 0;
+  time.textContent = '0.00 s';
+  status.textContent = 'Loading ' + chosen.name + '…';
+  $('download').href = chosen.src;
+  $('download').textContent = 'Download ' + chosen.name + ' GLB';
+
+  const next = document.createElement('model-viewer');
+  active = next;
+  next.setAttribute('alt', chosen.name + ' fighter, interactive 3D model');
+  next.setAttribute('camera-controls', '');
+  next.setAttribute('touch-action', 'pan-y');
+  next.setAttribute('disable-pan', '');
+  next.setAttribute('camera-orbit', '0deg 82deg 112%');
+  next.setAttribute('shadow-intensity', '0.8');
+  next.setAttribute('animation-crossfade-duration', '0');
+  next.addEventListener('load', () => {
+    if (active !== next) return;
+    loaded = true;
+    const names = next.availableAnimations;
+    for (const name of names) clip.add(new Option(name, name));
+    clip.value = names.includes(preferredClip) ? preferredClip : names.includes('Idle') ? 'Idle' : (names[0] || '');
+    cameraControls.forEach(el => el.disabled = false);
+    playbackControls.forEach(el => el.disabled = !names.length);
+    status.textContent = chosen.name + ' · ' + names.length + ' animations';
+    if (names.length) selectClip();
+    else saveSelection();
+  }, {once:true});
+  next.addEventListener('error', () => {
+    if (active !== next) return;
+    status.textContent = 'Could not load ' + chosen.name + '. Switch fighters or refresh to retry.';
+  }, {once:true});
+  next.src = chosen.src;
+  $('stage').replaceChildren(next);
+}
+
+fighter.addEventListener('change', () => { openFighter(clip.value); });
+clip.addEventListener('change', selectClip);
+speed.addEventListener('change', () => { if(loaded) active.timeScale = Number(speed.value); });
+play.addEventListener('click', () => {
+  if(!loaded) return;
+  if (active.paused) {
+    if (active.currentTime >= active.duration - 0.005) active.currentTime = 0;
+    active.play();
+  } else active.pause();
+  refreshPlayback();
+});
+timeline.addEventListener('input', () => {
+  if(!loaded) return;
+  const target=Number(timeline.value);
+  active.pause();
+  // Model-viewer's mixer applies timeScale while seeking as well as playing.
+  const rate = active.timeScale;
+  active.timeScale = 1;
+  active.currentTime = Math.min(target, Math.max(0, active.duration - 0.00001));
+  active.timeScale = rate;
+  refreshPlayback();
+});
+spin.addEventListener('click', () => {
+  if(!loaded) return;
+  active.autoRotate = !active.autoRotate;
+  spin.setAttribute('aria-pressed', String(active.autoRotate));
+});
+for (const button of angles) button.addEventListener('click', () => {
+  if (!loaded) return;
+  const model = active, rev = ++cameraRevision;
+  const goal = button.dataset.angle + 'deg 82deg 112%';
+  model.autoRotate = false;
+  spin.setAttribute('aria-pressed', 'false');
+  model.resetTurntableRotation();
+  // A repeated preset also restores the orbit after a manual drag.
+  model.cameraOrbit = 'auto auto auto';
+  requestAnimationFrame(() => {
+    if (active !== model || rev !== cameraRevision) return;
+    model.cameraOrbit = goal;
+    model.jumpCameraToGoal();
+  });
+});
+function tick() {
+  if (loaded && !active.paused) refreshPlayback();
+  requestAnimationFrame(tick);
+}
+try {
+  fighter.disabled = true;
+  await import('https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js');
+  await customElements.whenDefined('model-viewer');
+  const params = new URL(location.href).searchParams;
+  fighter.value = params.get('fighter') === 'mint' ? 'mint' : 'original';
+  fighter.disabled = false;
+  openFighter(params.get('clip'));
+  requestAnimationFrame(tick);
+} catch (error) {
+  status.textContent = 'The 3D viewer could not start. Refresh to retry.';
+  console.error(error);
+}
+</script>
+</body>
+</html>
