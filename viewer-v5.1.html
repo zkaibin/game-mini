@@ -33,11 +33,11 @@
   <div class="row">
     <label for="fighter">Fighter
       <select id="fighter">
-        <option value="original">Original</option>
+        <option value="original">Poppy</option>
         <option value="mint">Mint</option>
       </select>
     </label>
-    <a id="download" href="./assets/fighter-v5.1.glb" download>Download Original GLB</a>
+    <a id="download" href="./assets/fighter-v5.1.glb" download>Download Poppy GLB</a>
   </div>
   <div id="stage"></div>
   <p id="status" role="status">Loading 3D viewer…</p>
@@ -65,8 +65,8 @@
 </main>
 <script type="module">
 const fighters = {
-  original: {name:'Original', src:'./assets/fighter-v5.1.glb'},
-  mint: {name:'Mint', src:'./assets/mint_cartoon_fighter.glb'}
+  original: {name:'Poppy', src:'./assets/fighter-v5.1.glb'},
+  mint: {name:'Mint', src:'./assets/mint-fighter-v7.glb'}
 };
 const $ = id => document.getElementById(id);
 const fighter = $('fighter'), clip = $('clip'), speed = $('speed'), play = $('play');
@@ -116,6 +116,7 @@ function openFighter(preferredClip) {
   time.textContent = '0.00 s';
   status.textContent = 'Loading ' + chosen.name + '…';
   $('download').href = chosen.src;
+  $('download').download = fighter.value === 'original' ? 'poppy-fighter.glb' : 'mint-fighter-v7.glb';
   $('download').textContent = 'Download ' + chosen.name + ' GLB';
 
   const next = document.createElement('model-viewer');
