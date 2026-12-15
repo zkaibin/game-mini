@@ -35,6 +35,7 @@
       <select id="fighter">
         <option value="original">Poppy</option>
         <option value="mint">Mint</option>
+        <option value="kai">Kai</option>
       </select>
     </label>
     <a id="download" href="./assets/fighter-v5.1.glb" download>Download Poppy GLB</a>
@@ -66,6 +67,7 @@
 <script type="module">
 const fighters = {
   original: {name:'Poppy', src:'./assets/fighter-v5.1.glb'},
+  kai: {name:'Kai', src:'./assets/kai-fighter.glb'},
   mint: {name:'Mint', src:'./assets/mint-fighter-v7.glb'}
 };
 const $ = id => document.getElementById(id);
@@ -116,7 +118,7 @@ function openFighter(preferredClip) {
   time.textContent = '0.00 s';
   status.textContent = 'Loading ' + chosen.name + '…';
   $('download').href = chosen.src;
-  $('download').download = fighter.value === 'original' ? 'poppy-fighter.glb' : 'mint-fighter-v7.glb';
+  $('download').download = fighter.value === 'original' ? 'poppy-fighter.glb' : chosen.src.split('/').pop();
   $('download').textContent = 'Download ' + chosen.name + ' GLB';
 
   const next = document.createElement('model-viewer');
@@ -199,7 +201,7 @@ try {
   await import('https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js');
   await customElements.whenDefined('model-viewer');
   const params = new URL(location.href).searchParams;
-  fighter.value = params.get('fighter') === 'mint' ? 'mint' : 'original';
+  fighter.value = Object.hasOwn(fighters,params.get('fighter')) ? params.get('fighter') : 'original';
   fighter.disabled = false;
   openFighter(params.get('clip'));
   requestAnimationFrame(tick);

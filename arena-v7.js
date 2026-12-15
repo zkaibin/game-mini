@@ -48,13 +48,18 @@ for(const b of document.querySelectorAll('[data-a]')){let a=b.dataset.a;b.addEve
 const keys={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',w:'jump',j:'punch',k:'kick',l:'block',Shift:'run'};addEventListener('keydown',e=>{const a=keys[e.key];if(a){e.preventDefault();held.add(a);if(!e.repeat)action(a)}});addEventListener('keyup',e=>held.delete(keys[e.key]));addEventListener('blur',()=>held.clear());$('reset').onclick=reset;
 let last=performance.now();function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;if(ready){const [p,e]=fighters;if(!over){if(['idle','walk','block'].includes(p.mode)){let move=Number(held.has('right'))-Number(held.has('left'));p.mode=held.has('block')?'block':move?'walk':'idle';if(move&&p.mode==='walk')p.x+=move*(held.has('run')?4.2:2.8)*dt}if(['idle','walk','block'].includes(e.mode)){let d=p.x-e.x;if(Math.abs(d)>1.27){e.mode='walk';e.x+=Math.sign(d)*1.65*dt}else{if(e.mode!=='block'||ai<=0)e.mode='idle';ai-=dt;if(ai<=0){if(Math.random()<.20){e.mode='block';ai=.55}else{start(e,Math.random()<.65?'punch':'kick');ai=1.0+Math.random()*.65}}}}p.x=T.MathUtils.clamp(p.x,-3.8,3.8);e.x=T.MathUtils.clamp(e.x,-3.8,3.8);if(e.x-p.x<1.10){let mid=T.MathUtils.clamp((e.x+p.x)/2,-3.25,3.25);p.x=mid-.55;e.x=mid+.55}}for(const f of fighters)f.root.position.x=f.x;update(p,e,dt);if(!over||e.mode==='win'||e.mode==='lose')update(e,p,dt);$('hp').value=p.hp;$('eh').value=e.hp;if((fxTime-=dt)<0)$('fx').textContent=''}renderer.render(scene,camera)}requestAnimationFrame(loop);
 const loader=new GLTFLoader(), picker=$('fighter-select');
+const cpu=$('cpu-select');
 const sharedClips=['Idle','Walk','Run','Jump','Jab','Cross','Roundhouse','Guard','Happy'];
 const roster={
   original:{name:'Poppy',url:'./assets/fighter-v5.1.glb'},
+  kai:{name:'Kai',url:'./assets/kai-fighter.glb'},
   mint:{name:'Mint',url:'./assets/mint-fighter-v7.glb'}
 };
 function rebuild(){
-  const player=picker.value, rival=player==='mint'?'original':'mint';
+  const player=picker.value;
+  for(const option of cpu.options) option.disabled=option.value===player;
+  if(cpu.value===player) cpu.value=player==='mint'?'original':'mint';
+  const rival=cpu.value;
   ready=false;
   for(const f of fighters){f.mixer.stopAllAction();f.mixer.uncacheRoot(f.model);scene.remove(f.root);}
   fighters=[make(roster[player].model,-2.6,1),make(roster[rival].model,2.6,-1)];
@@ -74,9 +79,11 @@ try{
   sharedRigScale = 3.05/bindSize.y;
   picker.addEventListener('change',rebuild);
   rebuild();
+  cpu.addEventListener('change',rebuild);
+  cpu.disabled=false;
   picker.disabled=false;
   for(const button of document.querySelectorAll('#controls button')) button.disabled=false;
 }catch(error){
   console.error(error);
-  say('Could not load both fighters. Refresh to try again.');
+  say('Could not load fighters. Refresh to try again.');
 }
