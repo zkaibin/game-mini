@@ -38,7 +38,7 @@
         <option value="kai">Kai</option>
       </select>
     </label>
-    <a id="download" href="./assets/fighter-v5.1.glb" download>Download Poppy GLB</a>
+    <a id="download" href="./assets/poppy-manga.glb" download>Download Poppy GLB</a>
   </div>
   <div id="stage"></div>
   <p id="status" role="status">Loading 3D viewer…</p>
@@ -66,9 +66,9 @@
 </main>
 <script type="module">
 const fighters = {
-  original: {name:'Poppy', src:'./assets/fighter-v5.1.glb'},
-  kai: {name:'Kai', src:'./assets/kai-fighter.glb'},
-  mint: {name:'Mint', src:'./assets/mint-fighter-v7.glb'}
+  original: {name:'Poppy', src:'./assets/poppy-manga.glb'},
+  kai: {name:'Kai', src:'./assets/kai-manga.glb'},
+  mint: {name:'Mint', src:'./assets/mint-manga.glb'}
 };
 const $ = id => document.getElementById(id);
 const fighter = $('fighter'), clip = $('clip'), speed = $('speed'), play = $('play');
